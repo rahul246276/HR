@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Complete API Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #2c3e50; margin-bottom: 20px; }
+        .test-box { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .test-box h3 { color: #34495e; margin-bottom: 15px; }
+        button { padding: 12px 24px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; margin: 5px; }
+        button:hover { background: #2980b9; }
+        button.success { background: #27ae60; }
+        button.danger { background: #e74c3c; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 4px; overflow-x: auto; font-size: 12px; max-height: 400px; overflow-y: auto; }
+        .status { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 10px; }
+        .status.pending { background: #e0e0e0; color: #666; }
+        .status.testing { background: #fff3cd; color: #856404; }
+        .status.pass { background: #d4edda; color: #155724; }
+        .status.fail { background: #f8d7da; color: #721c24; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin: 20px 0; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-card h2 { font-size: 36px; margin: 10px 0; }
+        .stat-card p { color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Complete API Test Suite</h1>
+        
+        <div class="test-box">
+            <h3>Quick Actions</h3>
+            <button onclick="runAllTests()" class="success">▶️ Run All Tests</button>
+            <button onclick="clearSession()" class="danger">🗑️ Clear Session</button>
+            <button onclick="location.href='login.html'">🔑 Go to Login</button>
+            <button onclick="location.reload()">🔄 Refresh</button>
+        </div>
+        
+        <div class="grid" id="stats" style="display:none;">
+            <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <h2 id="totalTests">0</h2>
+                <p>Total Tests</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                <h2 id="passedTests">0</h2>
+                <p>✅ Passed</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                <h2 id="failedTests">0</h2>
+                <p>❌ Failed</p>
+            </div>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 1: Infrastructure <span class="status pending" id="status1">Pending</span></h3>
+            <button onclick="test1()">Run Test</button>
+            <pre id="result1">Click button to run...</pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 2: Session Check <span class="status pending" id="status2">Pending</span></h3>
+            <button onclick="test2()">Run Test</button>
+            <pre id="result2">Click button to run...</pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 3: Employees API (Debug) <span class="status pending" id="status3">Pending</span></h3>
+            <button onclick="test3()">Run Test</button>
+            <pre id="result3">Click button to run...</pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 4: Employees API (Production) <span class="status pending" id="status4">Pending</span></h3>
+            <button onclick="test4()">Run Test</button>
+            <pre id="result4">Click button to run...</pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 5: Dashboard API <span class="status pending" id="status5">Pending</span></h3>
+            <button onclick="test5()">Run Test</button>
+            <pre id="result5">Click button to run...</pre>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = (() => {
+            const path = window.location.pathname;
+            const directory = path.substring(0, path.lastIndexOf('/') + 1);
+            return window.location.protocol + '//' + window.location.host + directory;
+        })();
+        
+        let testResults = { passed: 0, failed: 0, total: 0 };
+        
+        function updateStats() {
+            document.getElementById('stats').style.display = 'grid';
+            document.getElementById('totalTests').textContent = testResults.total;
+            document.getElementById('passedTests').textContent = testResults.passed;
+            document.getElementById('failedTests').textContent = testResults.failed;
+        }
+        
+        function setStatus(testNum, status) {
+            const el = document.getElementById(`status${testNum}`);
+            el.className = `status ${status}`;
+            el.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+        
+        async function test1() {
+            setStatus(1, 'testing');
+            const resultEl = document.getElementById('result1');
+            resultEl.textContent = 'Testing infrastructure...';
+            
+            try {
+                const response = await fetch(API_BASE + 'test-direct.php');
+                const data = await response.json();
+                
+                if (response.ok && data.summary.status === 'ALL PASS') {
+                    setStatus(1, 'pass');
+                    testResults.passed++;
+                } else {
+                    setStatus(1, 'fail');
+                    testResults.failed++;
+                }
+                testResults.total++;
+                updateStats();
+                
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                setStatus(1, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+        
+        async function test2() {
+            setStatus(2, 'testing');
+            const resultEl = document.getElementById('result2');
+            
+            const session = localStorage.getItem('hr_session');
+            if (!session) {
+                setStatus(2, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = '❌ NO SESSION FOUND!\n\nPlease login first.';
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(session);
+                if (data.access_token && data.user) {
+                    setStatus(2, 'pass');
+                    testResults.passed++;
+                } else {
+                    setStatus(2, 'fail');
+                    testResults.failed++;
+                }
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                setStatus(2, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+        
+        async function test3() {
+            setStatus(3, 'testing');
+            const resultEl = document.getElementById('result3');
+            resultEl.textContent = 'Testing debug API...';
+            
+            try {
+                const session = JSON.parse(localStorage.getItem('hr_session'));
+                const response = await fetch(API_BASE + 'employees-api-debug.php', {
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    setStatus(3, 'pass');
+                    testResults.passed++;
+                } else {
+                    setStatus(3, 'fail');
+                    testResults.failed++;
+                }
+                testResults.total++;
+                updateStats();
+                
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                setStatus(3, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+        
+        async function test4() {
+            setStatus(4, 'testing');
+            const resultEl = document.getElementById('result4');
+            resultEl.textContent = 'Testing production API...';
+            
+            try {
+                const session = JSON.parse(localStorage.getItem('hr_session'));
+                const response = await fetch(API_BASE + 'employees-api.php', {
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    data = { error: 'Invalid JSON', response: text };
+                }
+                
+                if (response.ok) {
+                    setStatus(4, 'pass');
+                    testResults.passed++;
+                } else {
+                    setStatus(4, 'fail');
+                    testResults.failed++;
+                }
+                testResults.total++;
+                updateStats();
+                
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                setStatus(4, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+        
+        async function test5() {
+            setStatus(5, 'testing');
+            const resultEl = document.getElementById('result5');
+            resultEl.textContent = 'Testing dashboard API...';
+            
+            try {
+                const session = JSON.parse(localStorage.getItem('hr_session'));
+                const response = await fetch(API_BASE + 'reports-api.php', {
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    setStatus(5, 'pass');
+                    testResults.passed++;
+                } else {
+                    setStatus(5, 'fail');
+                    testResults.failed++;
+                }
+                testResults.total++;
+                updateStats();
+                
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                setStatus(5, 'fail');
+                testResults.failed++;
+                testResults.total++;
+                updateStats();
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+        
+        async function runAllTests() {
+            testResults = { passed: 0, failed: 0, total: 0 };
+            await test1();
+            await new Promise(r => setTimeout(r, 500));
+            await test2();
+            await new Promise(r => setTimeout(r, 500));
+            await test3();
+            await new Promise(r => setTimeout(r, 500));
+            await test4();
+            await new Promise(r => setTimeout(r, 500));
+            await test5();
+            
+            if (testResults.failed === 0) {
+                alert('🎉 सभी tests pass हो गए!\n\nअब आप normal pages use कर सकते हैं!');
+            } else {
+                alert(`⚠️ ${testResults.failed} tests fail हुए!\n\nDebug output check करें।`);
+            }
+        }
+        
+        function clearSession() {
+            if (confirm('Session clear करना चाहते हैं?')) {
+                localStorage.removeItem('hr_session');
+                alert('Session cleared! अब login करें।');
+                location.reload();
+            }
+        }
+        
+        // Check session on load
+        window.addEventListener('load', () => {
+            const session = localStorage.getItem('hr_session');
+            if (!session) {
+                if (confirm('आप logged in नहीं हैं!\n\nLogin page पर जाना चाहते हैं?')) {
+                    location.href = 'login.html';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+

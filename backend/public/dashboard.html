@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--gray-50);
+        }
+        
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid var(--gray-200);
+            padding: 24px 0;
+        }
+        
+        .logo {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        
+        .logo h2 {
+            font-size: 20px;
+            color: var(--primary);
+        }
+        
+        .nav {
+            padding: 24px 0;
+        }
+        
+        .nav-item {
+            padding: 12px 24px;
+            color: var(--gray-700);
+            text-decoration: none;
+            display: block;
+            transition: all 0.2s;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background: var(--gray-50);
+            color: var(--primary);
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 24px;
+        }
+        
+        .topbar {
+            background: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        
+        .logout-btn {
+            padding: 8px 16px;
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .logout-btn:hover {
+            background: #dc2626;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        
+        .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: var(--gray-500);
+            margin-bottom: 8px;
+        }
+        
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+        
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        
+        .card h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: var(--gray-900);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--gray-200);
+            color: var(--gray-600);
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray-500);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>🚀 HR CRM</h2>
+            </div>
+            <nav class="nav">
+                <a href="dashboard.html" class="nav-item active">📊 Dashboard</a>
+                <a href="employees.html" class="nav-item">👥 Employees</a>
+                <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                <a href="applications.html" class="nav-item">📋 Applications</a>
+                <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                <a href="offers.html" class="nav-item">💌 Offers</a>
+                <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                <a href="users.html" class="nav-item">👤 Users</a>
+            </nav>
+        </aside>
+        
+        <main class="main-content">
+            <div class="topbar">
+                <div>
+                    <h1>Dashboard</h1>
+                </div>
+                <div class="user-info">
+                    <div class="avatar" id="avatar"></div>
+                    <span id="userName"></span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="stats" id="stats">
+                <div class="loading">Loading...</div>
+            </div>
+
+            <!-- All Modules Section -->
+            <div class="card">
+                <h3 style="margin-bottom: 20px; color: var(--primary);">🚀 All CRM Functions - Quick Access</h3>
+                
+                <!-- HRMS Module -->
+                <div style="margin-bottom: 24px;">
+                    <h4 style="color: var(--gray-700); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                        👥 HRMS Module
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <a href="employees.html" style="padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">👥</div>
+                            <div style="font-weight: 600;">Employees</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Manage staff</div>
+                        </a>
+                        <a href="attendance.html" style="padding: 16px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📅</div>
+                            <div style="font-weight: 600;">Attendance</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Track time</div>
+                        </a>
+                        <a href="leaves.html" style="padding: 16px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">🏖️</div>
+                            <div style="font-weight: 600;">Leaves</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Request & approve</div>
+                        </a>
+                        <a href="payroll.html" style="padding: 16px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">💰</div>
+                            <div style="font-weight: 600;">Payroll</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Process salaries</div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Recruitment Module -->
+                <div style="margin-bottom: 24px;">
+                    <h4 style="color: var(--gray-700); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                        💼 Recruitment Module
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <a href="jobs.html" style="padding: 16px; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">💼</div>
+                            <div style="font-weight: 600;">Jobs</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Post openings</div>
+                        </a>
+                        <a href="candidates.html" style="padding: 16px; background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📝</div>
+                            <div style="font-weight: 600;">Candidates</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Talent pool</div>
+                        </a>
+                        <a href="applications.html" style="padding: 16px; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📋</div>
+                            <div style="font-weight: 600;">Applications</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Track pipeline</div>
+                        </a>
+                        <a href="interviews.html" style="padding: 16px; background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">🎤</div>
+                            <div style="font-weight: 600;">Interviews</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Schedule meetings</div>
+                        </a>
+                        <a href="offers.html" style="padding: 16px; background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">💌</div>
+                            <div style="font-weight: 600;">Offers</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Make offers</div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Consultancy Module -->
+                <div style="margin-bottom: 24px;">
+                    <h4 style="color: var(--gray-700); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                        🎯 Consultancy Module
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <a href="projects.html" style="padding: 16px; background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">🎯</div>
+                            <div style="font-weight: 600;">Projects</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Manage projects</div>
+                        </a>
+                        <a href="timesheets.html" style="padding: 16px; background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">⏱️</div>
+                            <div style="font-weight: 600;">Timesheets</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Log hours</div>
+                        </a>
+                        <a href="invoices.html" style="padding: 16px; background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📄</div>
+                            <div style="font-weight: 600;">Invoices</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Bill clients</div>
+                        </a>
+                        <a href="payments.html" style="padding: 16px; background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%); color: white; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">💳</div>
+                            <div style="font-weight: 600;">Payments</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Track revenue</div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Settings & Management -->
+                <div>
+                    <h4 style="color: var(--gray-700); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                        ⚙️ Settings & Management
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <a href="modules.html" style="padding: 16px; background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">⚙️</div>
+                            <div style="font-weight: 600;">Modules</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Configure</div>
+                        </a>
+                        <a href="users.html" style="padding: 16px; background: linear-gradient(135deg, #f3e7e9 0%, #e3eeff 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">👤</div>
+                            <div style="font-weight: 600;">Users</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Manage access</div>
+                        </a>
+                        <a href="employee-portal.html" style="padding: 16px; background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%); color: #333; border-radius: 8px; text-decoration: none; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <div style="font-size: 24px; margin-bottom: 8px;">👤</div>
+                            <div style="font-weight: 600;">Employee Portal</div>
+                            <div style="font-size: 12px; opacity: 0.9;">Self-service</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card">
+                <h3>Recent Employees</h3>
+                <table id="employeesTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeesBody">
+                        <tr><td colspan="4" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = (function() {
+            const path = window.location.pathname;
+            const directory = path.substring(0, path.lastIndexOf('/') + 1);
+            const protocol = window.location.protocol;
+            const host = window.location.host;
+            // Direct API files - no routing!
+            return protocol + '//' + host + directory;
+        })();
+
+        // API endpoint mapping
+        const API_ENDPOINTS = {
+            'employees': 'employees-api.php',
+            'dashboard': 'dashboard-api.php',
+            'attendance': 'attendance-api.php',
+            'leaves': 'leaves-api.php',
+            'jobs': 'jobs-api.php',
+            'candidates': 'candidates-api.php',
+            'applications': 'applications-api.php',
+            'interviews': 'interviews-api.php',
+            'offers': 'offers-api.php',
+            'users': 'users-api.php',
+            'payroll-items': 'payroll-api.php',
+            'reports': 'reports-api.php',
+            'reports/summary': 'reports-api.php'
+        };
+
+        // Initialize session on page load
+        let session = (function() {
+            const saved = localStorage.getItem('hr_session');
+            if (!saved) {
+                console.log('No session found on page load');
+                return null;
+            }
+            try {
+                const parsed = JSON.parse(saved);
+                console.log('Session loaded:', {
+                    hasToken: !!parsed.access_token,
+                    hasUser: !!parsed.user,
+                    userEmail: parsed.user?.email
+                });
+                return parsed;
+            } catch (e) {
+                console.error('Error parsing session on load:', e);
+                return null;
+            }
+        })();
+
+        // Check auth
+        function checkAuth() {
+            const saved = localStorage.getItem('hr_session');
+            if (!saved) {
+                console.error('No session found in localStorage');
+                return null;
+            }
+            try {
+                session = JSON.parse(saved);
+                // Validate session has required fields
+                if (!session) {
+                    console.error('Session is null');
+                    return null;
+                }
+                if (!session.access_token) {
+                    console.error('Session missing access_token');
+                    return null;
+                }
+                if (!session.user) {
+                    console.error('Session missing user');
+                    return null;
+                }
+                // Update global session variable
+                return session;
+            } catch (e) {
+                console.error('Error parsing session:', e);
+                return null;
+            }
+        }
+
+        // Logout
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('hr_session');
+                window.location.href = 'login.html';
+            }
+        }
+        
+        // Make logout available globally
+        window.logout = logout;
+
+        // API call
+        async function apiCall(path, options = {}) {
+            // Reload session from localStorage before each call
+            const saved = localStorage.getItem('hr_session');
+            if (!saved) {
+                console.error('No session for API call:', path);
+                // Don't redirect immediately - might be timing issue
+                return null;
+            }
+            
+            let currentSession;
+            try {
+                currentSession = JSON.parse(saved);
+            } catch (e) {
+                console.error('Error parsing session:', e);
+                return null;
+            }
+            
+            if (!currentSession || !currentSession.access_token || !currentSession.user) {
+                console.error('Invalid session for API call:', path, {
+                    hasSession: !!currentSession,
+                    hasToken: !!(currentSession && currentSession.access_token),
+                    hasUser: !!(currentSession && currentSession.user)
+                });
+                return null;
+            }
+            
+            // Map API path to direct PHP file
+            const endpoint = API_ENDPOINTS[path] || (path.replace('/', '') + '-api.php');
+            const url = API_BASE + endpoint;
+            
+            const headers = {
+                'Authorization': `Bearer ${currentSession.access_token}`,
+                ...options.headers
+            };
+            
+            if (options.body) {
+                headers['Content-Type'] = 'application/json';
+            }
+            
+            try {
+                const response = await fetch(url, {
+                    ...options,
+                    headers,
+                    body: options.body ? JSON.stringify(options.body) : undefined
+                });
+                
+                // Only clear session on 401 - this means token is invalid
+                if (response.status === 401) {
+                    console.error('API returned 401 Unauthorized for:', path);
+                    // Only clear session if we're sure it's invalid
+                    // Don't redirect immediately - let the calling function handle it
+                    return null;
+                }
+                
+                // Check content type
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('API returned non-JSON for:', path, text.substring(0, 200));
+                    // Don't clear session for non-JSON - might be server error
+                    throw new Error('Invalid response from server');
+                }
+                
+                const data = await response.json();
+                
+                // Check if response has error
+                if (data.error && response.status >= 400) {
+                    console.error('API error response:', path, data.error);
+                    throw new Error(data.error);
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('API Error for', path, ':', error);
+                // Don't clear session on network errors
+                throw error;
+            }
+        }
+
+        // Load dashboard
+        async function loadDashboard() {
+            // Wait a bit to ensure session is available
+            await new Promise(resolve => setTimeout(resolve, 200));
+            
+            let auth = checkAuth();
+            if (!auth || !auth.access_token || !auth.user) {
+                console.error('Auth check failed:', { 
+                    hasAuth: !!auth,
+                    hasToken: !!(auth && auth.access_token),
+                    hasUser: !!(auth && auth.user),
+                    session: auth
+                });
+                // Don't clear session immediately - might be timing issue
+                const retry = localStorage.getItem('hr_session');
+                if (!retry) {
+                    window.location.replace('login.html');
+                    return;
+                }
+                // Retry once
+                await new Promise(resolve => setTimeout(resolve, 300));
+                const retryAuth = checkAuth();
+                if (!retryAuth || !retryAuth.access_token || !retryAuth.user) {
+                    localStorage.removeItem('hr_session');
+                    window.location.replace('login.html');
+                    return;
+                }
+                // Use retry auth
+                auth = retryAuth;
+            }
+            
+            // Set user info
+            if (auth.user && auth.user.email) {
+                document.getElementById('userName').textContent = auth.user.email;
+                const initials = auth.user.email.substring(0, 2).toUpperCase();
+                document.getElementById('avatar').textContent = initials;
+            }
+            
+            // Load stats - don't fail on error
+            try {
+                const summary = await apiCall('reports/summary');
+                if (summary) {
+                    renderStats(summary);
+                } else {
+                    document.getElementById('stats').innerHTML = '<div class="loading">Loading stats...</div>';
+                }
+            } catch (err) {
+                console.error('Dashboard stats error:', err);
+                document.getElementById('stats').innerHTML = '<div class="loading">Error loading stats</div>';
+                // Don't redirect on API error - just show error
+            }
+            
+            // Load employees - don't fail on error
+            try {
+                const employees = await apiCall('employees');
+                if (employees && employees.data) {
+                    renderEmployees(employees.data);
+                } else {
+                    document.getElementById('employeesBody').innerHTML = '<tr><td colspan="4" class="loading">Loading employees...</td></tr>';
+                }
+            } catch (err) {
+                console.error('Employees load error:', err);
+                document.getElementById('employeesBody').innerHTML = '<tr><td colspan="4" class="loading">Error loading employees</td></tr>';
+                // Don't redirect on API error - just show error
+            }
+        }
+
+        function renderStats(response) {
+            const data = response.data || response; // Handle both formats
+            const statsHtml = `
+                <a href="employees.html" class="stat-card">
+                    <h3>Total Employees</h3>
+                    <div class="value">${data.employees || 0}</div>
+                </a>
+                <a href="jobs.html" class="stat-card">
+                    <h3>Open Jobs</h3>
+                    <div class="value">${data.jobs || 0}</div>
+                </a>
+                <a href="candidates.html" class="stat-card">
+                    <h3>Candidates</h3>
+                    <div class="value">${data.candidates || 0}</div>
+                </a>
+                <a href="attendance.html" class="stat-card">
+                    <h3>Today's Attendance</h3>
+                    <div class="value">${data.attendance || 0}</div>
+                </a>
+            `;
+            document.getElementById('stats').innerHTML = statsHtml;
+        }
+
+        function renderEmployees(data) {
+            if (!data.length) {
+                document.getElementById('employeesBody').innerHTML = '<tr><td colspan="4" class="loading">No employees found</td></tr>';
+                return;
+            }
+            
+            const rows = data.slice(0, 10).map(emp => `
+                <tr>
+                    <td>${emp.first_name || ''} ${emp.last_name || ''}</td>
+                    <td>${emp.email || '-'}</td>
+                    <td>${emp.department || '-'}</td>
+                    <td><span class="badge badge-${emp.status === 'active' ? 'success' : 'warning'}">${emp.status || 'active'}</span></td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('employeesBody').innerHTML = rows;
+        }
+
+        // Initialize
+        loadDashboard();
+    </script>
+</body>
+</html>
+

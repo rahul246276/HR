@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Employees - Working</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header"><h1>🚀 HR CRM</h1></div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                <a href="employees-working.html" class="nav-item active">👥 Employees</a>
+                <a href="jobs-working.html" class="nav-item">💼 Jobs</a>
+                <a href="#" class="nav-item" onclick="logout()">🚪 Logout</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h2>👥 Employees</h2>
+                <button class="btn btn-primary" onclick="openAddModal()">➕ Add Employee</button>
+            </div>
+
+            <div class="card">
+                <div id="tableContainer">Loading...</div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Employee</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label>First Name *</label>
+                        <input type="text" name="first_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name *</label>
+                        <input type="text" name="last_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" name="job_title">
+                    </div>
+                    <div class="form-group">
+                        <label>Department</label>
+                        <input type="text" name="department">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="addEmployee()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check auth
+        const session = JSON.parse(localStorage.getItem('hr_session') || '{}');
+        if (!session.access_token) {
+            window.location.href = 'login.html';
+        }
+
+        const API_URL = 'http://localhost/hr/backend/public/employees-api.php';
+
+        // Load employees
+        async function loadEmployees() {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('API failed: ' + response.status);
+                }
+
+                const result = await response.json();
+                const employees = result.data || result || [];
+
+                const container = document.getElementById('tableContainer');
+
+                if (!Array.isArray(employees) || employees.length === 0) {
+                    container.innerHTML = '<p style="text-align:center;padding:40px;">No employees found. Add one!</p>';
+                    return;
+                }
+
+                let html = '<table><thead><tr><th>Name</th><th>Email</th><th>Job Title</th><th>Department</th><th>Status</th></tr></thead><tbody>';
+                
+                employees.forEach(emp => {
+                    html += `<tr>
+                        <td>${emp.first_name || ''} ${emp.last_name || ''}</td>
+                        <td>${emp.email || '-'}</td>
+                        <td>${emp.job_title || '-'}</td>
+                        <td>${emp.department || '-'}</td>
+                        <td><span class="badge badge-success">${emp.status || 'active'}</span></td>
+                    </tr>`;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('tableContainer').innerHTML = 
+                    '<p style="color:red;text-align:center;padding:40px;">Error loading employees: ' + error.message + '</p>';
+            }
+        }
+
+        // Add employee
+        async function addEmployee() {
+            try {
+                const form = document.getElementById('addForm');
+                const formData = new FormData(form);
+                const data = Object.fromEntries(formData);
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to add employee');
+                }
+
+                alert('Employee added successfully!');
+                closeModal();
+                form.reset();
+                loadEmployees();
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('show');
+        }
+
+        function logout() {
+            if (confirm('Logout?')) {
+                localStorage.removeItem('hr_session');
+                window.location.href = 'login.html';
+            }
+        }
+
+        // Load on page load
+        loadEmployees();
+    </script>
+</body>
+</html>
+

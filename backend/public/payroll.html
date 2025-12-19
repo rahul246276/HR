@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item active">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>💰 Payroll Management</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div style="display: flex; gap: 16px; align-items: center;">
+                        <button class="btn" id="runsTab" onclick="showTab('runs')" style="background: var(--primary); color: white;">Payroll Runs</button>
+                        <button class="btn btn-secondary" id="itemsTab" onclick="showTab('items')">Employee Payroll</button>
+                    </div>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Create Payroll Run</button>
+                </div>
+                
+                <div id="runsView" class="table-container">
+                    <div class="loading"><div class="spinner"></div><p>Loading payroll runs...</p></div>
+                </div>
+                
+                <div id="itemsView" class="table-container" style="display: none;">
+                    <div class="loading"><div class="spinner"></div><p>Loading employee payroll...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Payroll Run</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Pay Period *</label>
+                        <input type="text" name="pay_period" class="form-control" required placeholder="e.g., January 2025">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" name="period_start" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Date *</label>
+                            <input type="date" name="period_end" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="draft">Draft</option>
+                            <option value="processing">Processing</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addPayrollRun()">Create Run</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadPayrollRuns();
+
+        function showTab(tab) {
+            if (tab === 'runs') {
+                document.getElementById('runsView').style.display = 'block';
+                document.getElementById('itemsView').style.display = 'none';
+                document.getElementById('runsTab').style.background = 'var(--primary)';
+                document.getElementById('runsTab').style.color = 'white';
+                document.getElementById('itemsTab').style.background = 'var(--gray-200)';
+                document.getElementById('itemsTab').style.color = 'var(--gray-700)';
+                loadPayrollRuns();
+            } else {
+                document.getElementById('runsView').style.display = 'none';
+                document.getElementById('itemsView').style.display = 'block';
+                document.getElementById('itemsTab').style.background = 'var(--primary)';
+                document.getElementById('itemsTab').style.color = 'white';
+                document.getElementById('runsTab').style.background = 'var(--gray-200)';
+                document.getElementById('runsTab').style.color = 'var(--gray-700)';
+                loadPayrollItems();
+            }
+        }
+
+        async function loadPayrollRuns() {
+            try {
+                const response = await HR.apiCall('payroll-runs');
+                const runs = response.data || [];
+                const container = document.getElementById('runsView');
+                
+                if (runs.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">💰</div>
+                        <h3 class="empty-state-title">No Payroll Runs Yet</h3>
+                        <p class="empty-state-text">Create your first payroll run</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Create Payroll Run</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Pay Period</th><th>Start Date</th><th>End Date</th><th>Status</th>
+                </tr></thead><tbody>`;
+                
+                runs.forEach(run => {
+                    const statusClass = run.status === 'completed' ? 'success' : 
+                                      run.status === 'processing' ? 'warning' : 'secondary';
+                    html += `<tr>
+                        <td>${run.pay_period || '-'}</td>
+                        <td>${HR.formatDate(run.period_start)}</td>
+                        <td>${HR.formatDate(run.period_end)}</td>
+                        <td><span class="badge badge-${statusClass}">${run.status || 'draft'}</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('runsView').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Payroll</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        async function loadPayrollItems() {
+            try {
+                const response = await HR.apiCall('payroll-items');
+                const items = response.data || [];
+                const container = document.getElementById('itemsView');
+                
+                if (items.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">💰</div>
+                        <h3 class="empty-state-title">No Employee Payroll Yet</h3>
+                        <p class="empty-state-text">Create payroll items for employees</p>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Employee</th><th>Payroll Run</th><th>Gross Pay</th><th>Deductions</th><th>Net Pay</th><th>Status</th>
+                </tr></thead><tbody>`;
+                
+                items.forEach(item => {
+                    // Parse earnings and deductions from JSON
+                    const earnings = typeof item.earnings === 'string' ? JSON.parse(item.earnings || '[]') : (item.earnings || []);
+                    const deductions = typeof item.deductions === 'string' ? JSON.parse(item.deductions || '[]') : (item.deductions || []);
+                    
+                    // Calculate totals
+                    const gross = Array.isArray(earnings) ? earnings.reduce((sum, e) => sum + (Number(e.amount) || 0), 0) : 0;
+                    const totalDeductions = Array.isArray(deductions) ? deductions.reduce((sum, d) => sum + (Number(d.amount) || 0), 0) : 0;
+                    const net = Number(item.net_amount) || (gross - totalDeductions);
+                    
+                    html += `<tr>
+                        <td><strong>${item.employee_name || 'Unknown'}</strong></td>
+                        <td>${item.payroll_run_id ? 'Run #' + item.payroll_run_id : '-'}</td>
+                        <td>$${gross.toFixed(2)}</td>
+                        <td>$${totalDeductions.toFixed(2)}</td>
+                        <td><strong>$${net.toFixed(2)}</strong></td>
+                        <td><span class="badge badge-success">Processed</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('itemsView').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Employee Payroll</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            HR.openModal('addModal');
+        }
+
+        async function addPayrollRun() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.pay_period || !data.period_start || !data.period_end) {
+                    HR.showToast('Please fill all required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('payroll-runs', { method: 'POST', body: data });
+                HR.showToast('Payroll run created successfully!', 'success');
+                HR.closeModal('addModal');
+                loadPayrollRuns();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

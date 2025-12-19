@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices - Consultancy CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 Enterprise CRM</h1>
+                <small style="color: var(--gray-500); display: block; margin-top: 4px;">Multi-Tenant System</small>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS Module</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment Module</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Consultancy Module</div>
+                    <a href="projects.html" class="nav-item">🎯 Projects</a>
+                    <a href="timesheets.html" class="nav-item">⏱️ Timesheets</a>
+                    <a href="invoices.html" class="nav-item active">📄 Invoices</a>
+                    <a href="payments.html" class="nav-item">💳 Payments</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="modules.html" class="nav-item">⚙️ Module Settings</a>
+                    <a href="users.html" class="nav-item">👤 Users</a>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>📄 Invoicing</h2>
+                    <p style="color: var(--gray-600); margin-top: 4px;">Generate and manage client invoices</p>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">All Invoices</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Create Invoice</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading invoices...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Invoice</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Invoice Number</label>
+                        <input type="text" name="number" class="form-control" placeholder="Auto-generated if empty">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Project *</label>
+                        <select name="project_id" id="projectSelect" class="form-control" required>
+                            <option value="">Loading projects...</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Issue Date *</label>
+                            <input type="date" name="issue_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Due Date *</label>
+                            <input type="date" name="due_date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount *</label>
+                        <input type="number" name="amount" class="form-control" step="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status *</label>
+                        <select name="status" class="form-control" required>
+                            <option value="draft">Draft</option>
+                            <option value="sent">Sent to Client</option>
+                            <option value="paid">Paid</option>
+                            <option value="overdue">Overdue</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addInvoice()">Create Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadInvoices();
+        loadProjects();
+
+        async function loadProjects() {
+            try {
+                const response = await HR.apiCall('projects');
+                const projects = response.data || [];
+                const select = document.getElementById('projectSelect');
+                
+                if (projects.length === 0) {
+                    select.innerHTML = '<option value="">No projects available</option>';
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">Select a project</option>' +
+                    projects.filter(p => p.status === 'active' || p.status === 'completed').map(proj => 
+                        `<option value="${proj.id}">${proj.project_name} - ${proj.client_name}</option>`
+                    ).join('');
+            } catch (error) {
+                document.getElementById('projectSelect').innerHTML = '<option value="">Error loading projects</option>';
+            }
+        }
+
+        async function loadInvoices() {
+            try {
+                const response = await HR.apiCall('invoices');
+                const invoices = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (invoices.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">📄</div>
+                        <h3 class="empty-state-title">No Invoices Yet</h3>
+                        <p class="empty-state-text">Create your first invoice</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Create Invoice</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Invoice #</th><th>Project</th><th>Issue Date</th><th>Due Date</th><th>Amount</th><th>Status</th>
+                </tr></thead><tbody>`;
+                
+                invoices.forEach(inv => {
+                    const statusColors = {
+                        'draft': 'secondary',
+                        'sent': 'info',
+                        'paid': 'success',
+                        'overdue': 'danger',
+                        'cancelled': 'danger'
+                    };
+                    const statusClass = statusColors[inv.status] || 'secondary';
+                    const amount = `$${Number(inv.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    
+                    html += `<tr>
+                        <td><strong>${inv.number || `INV-${inv.id}`}</strong></td>
+                        <td>Project #${inv.project_id}</td>
+                        <td>${HR.formatDate(inv.issue_date)}</td>
+                        <td>${HR.formatDate(inv.due_date)}</td>
+                        <td><strong>${amount}</strong></td>
+                        <td><span class="badge badge-${statusClass}">${inv.status || 'draft'}</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Invoices</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            const today = new Date().toISOString().split('T')[0];
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            const dueDate = nextMonth.toISOString().split('T')[0];
+            
+            document.querySelector('input[name="issue_date"]').value = today;
+            document.querySelector('input[name="due_date"]').value = dueDate;
+            loadProjects();
+            HR.openModal('addModal');
+        }
+
+        async function addInvoice() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.project_id || !data.issue_date || !data.due_date || !data.amount || !data.status) {
+                    HR.showToast('Please fill all required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('invoices', { method: 'POST', body: data });
+                HR.showToast('Invoice created successfully!', 'success');
+                HR.closeModal('addModal');
+                loadInvoices();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

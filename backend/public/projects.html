@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects - Consultancy CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 Enterprise CRM</h1>
+                <small style="color: var(--gray-500); display: block; margin-top: 4px;">Multi-Tenant System</small>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS Module</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment Module</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Consultancy Module</div>
+                    <a href="projects.html" class="nav-item active">🎯 Projects</a>
+                    <a href="timesheets.html" class="nav-item">⏱️ Timesheets</a>
+                    <a href="invoices.html" class="nav-item">📄 Invoices</a>
+                    <a href="payments.html" class="nav-item">💳 Payments</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="modules.html" class="nav-item">⚙️ Module Settings</a>
+                    <a href="users.html" class="nav-item">👤 Users</a>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>🎯 Projects & Leads</h2>
+                    <p style="color: var(--gray-600); margin-top: 4px;">Consultancy Module - Manage client projects</p>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">All Projects</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Create Project</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading projects...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Create New Project</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Project Name *</label>
+                        <input type="text" name="project_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Client Name *</label>
+                        <input type="text" name="client_name" class="form-control" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" name="start_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="end_date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Budget</label>
+                        <input type="number" name="budget" class="form-control" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status *</label>
+                        <select name="status" class="form-control" required>
+                            <option value="lead">Lead (Potential)</option>
+                            <option value="proposal">Proposal Sent</option>
+                            <option value="active">Active Project</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addProject()">Create Project</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadProjects();
+
+        async function loadProjects() {
+            try {
+                const response = await HR.apiCall('projects');
+                const projects = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (projects.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">🎯</div>
+                        <h3 class="empty-state-title">No Projects Yet</h3>
+                        <p class="empty-state-text">Create your first project or lead</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Create Project</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Project Name</th><th>Client</th><th>Start Date</th><th>Budget</th><th>Status</th>
+                </tr></thead><tbody>`;
+                
+                projects.forEach(project => {
+                    const statusColors = {
+                        'lead': 'info',
+                        'proposal': 'warning',
+                        'active': 'success',
+                        'completed': 'secondary',
+                        'cancelled': 'danger',
+                        'draft': 'secondary'
+                    };
+                    const statusClass = statusColors[project.status] || 'info';
+                    const budget = project.budget ? `$${Number(project.budget).toLocaleString()}` : '-';
+                    
+                    html += `<tr>
+                        <td><strong>${project.name || project.project_name || '-'}</strong></td>
+                        <td>${project.client_name || '-'}</td>
+                        <td>${HR.formatDate(project.start_date)}</td>
+                        <td>${budget}</td>
+                        <td><span class="badge badge-${statusClass}">${project.status || 'draft'}</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Projects</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                    <p style="color: var(--gray-500); margin-top: 8px;">Make sure Consultancy module is enabled for your company</p>
+                </div>`;
+            }
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            HR.openModal('addModal');
+        }
+
+        async function addProject() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.project_name || !data.client_name || !data.start_date || !data.status) {
+                    HR.showToast('Please fill all required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('projects', { method: 'POST', body: data });
+                HR.showToast('Project created successfully!', 'success');
+                HR.closeModal('addModal');
+                loadProjects();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

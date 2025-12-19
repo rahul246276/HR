@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments - Consultancy CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 Enterprise CRM</h1>
+                <small style="color: var(--gray-500); display: block; margin-top: 4px;">Multi-Tenant System</small>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS Module</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment Module</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Consultancy Module</div>
+                    <a href="projects.html" class="nav-item">🎯 Projects</a>
+                    <a href="timesheets.html" class="nav-item">⏱️ Timesheets</a>
+                    <a href="invoices.html" class="nav-item">📄 Invoices</a>
+                    <a href="payments.html" class="nav-item active">💳 Payments</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="modules.html" class="nav-item">⚙️ Module Settings</a>
+                    <a href="users.html" class="nav-item">👤 Users</a>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>💳 Payments</h2>
+                    <p style="color: var(--gray-600); margin-top: 4px;">Track invoice payments and receivables</p>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Payment Records</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Record Payment</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading payments...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Record Payment</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Invoice *</label>
+                        <select name="invoice_id" id="invoiceSelect" class="form-control" required>
+                            <option value="">Loading invoices...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Date *</label>
+                        <input type="date" name="payment_date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount Paid *</label>
+                        <input type="number" name="amount" class="form-control" step="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Method *</label>
+                        <select name="method" class="form-control" required>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="check">Check</option>
+                            <option value="credit_card">Credit Card</option>
+                            <option value="cash">Cash</option>
+                            <option value="paypal">PayPal</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference" class="form-control" placeholder="Transaction ID or Check #">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addPayment()">Record Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadPayments();
+        loadInvoices();
+
+        async function loadInvoices() {
+            try {
+                const response = await HR.apiCall('invoices');
+                const invoices = response.data || [];
+                const select = document.getElementById('invoiceSelect');
+                
+                // Filter unpaid or partially paid invoices
+                const unpaid = invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled');
+                
+                if (unpaid.length === 0) {
+                    select.innerHTML = '<option value="">No unpaid invoices</option>';
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">Select an invoice</option>' +
+                    unpaid.map(inv => {
+                        const amount = Number(inv.amount || 0).toFixed(2);
+                        return `<option value="${inv.id}">${inv.number || `INV-${inv.id}`} - $${amount} - ${inv.status}</option>`;
+                    }).join('');
+            } catch (error) {
+                document.getElementById('invoiceSelect').innerHTML = '<option value="">Error loading invoices</option>';
+            }
+        }
+
+        async function loadPayments() {
+            try {
+                const response = await HR.apiCall('payments');
+                const payments = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (payments.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">💳</div>
+                        <h3 class="empty-state-title">No Payments Recorded</h3>
+                        <p class="empty-state-text">Record your first payment</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Record Payment</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Payment Date</th><th>Invoice #</th><th>Amount</th><th>Method</th><th>Reference</th>
+                </tr></thead><tbody>`;
+                
+                payments.forEach(pay => {
+                    const amount = `$${Number(pay.amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    const methodClass = pay.method === 'bank_transfer' ? 'success' : 
+                                       pay.method === 'credit_card' ? 'info' : 'secondary';
+                    
+                    html += `<tr>
+                        <td>${HR.formatDate(pay.payment_date)}</td>
+                        <td>INV-${pay.invoice_id}</td>
+                        <td><strong>${amount}</strong></td>
+                        <td><span class="badge badge-${methodClass}">${pay.method || 'N/A'}</span></td>
+                        <td>${pay.reference || '-'}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Payments</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('input[name="payment_date"]').value = today;
+            loadInvoices();
+            HR.openModal('addModal');
+        }
+
+        async function addPayment() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.invoice_id || !data.payment_date || !data.amount || !data.method) {
+                    HR.showToast('Please fill all required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('payments', { method: 'POST', body: data });
+                HR.showToast('Payment recorded successfully!', 'success');
+                HR.closeModal('addModal');
+                loadPayments();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

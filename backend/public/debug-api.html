@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Debug</title>
+    <style>
+        body { font-family: Arial; max-width: 900px; margin: 20px auto; padding: 20px; background: #f5f5f5; }
+        .box { background: white; padding: 20px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+        .error { color: #dc3545; }
+        .success { color: #28a745; }
+        .info { color: #007bff; }
+    </style>
+</head>
+<body>
+    <h1>🐛 API Debug Tool</h1>
+    
+    <div class="box">
+        <h3>1️⃣ Check Session</h3>
+        <button onclick="checkSession()">Check Session</button>
+        <pre id="sessionResult">Click button to check...</pre>
+    </div>
+    
+    <div class="box">
+        <h3>2️⃣ Test Employees API</h3>
+        <button onclick="testEmployeesAPI()">Test Employees API</button>
+        <pre id="employeesResult">Click button to test...</pre>
+    </div>
+    
+    <div class="box">
+        <h3>3️⃣ Console Errors</h3>
+        <pre id="consoleErrors">Waiting for errors...</pre>
+    </div>
+
+    <script>
+        // Capture console errors
+        const errors = [];
+        const originalError = console.error;
+        console.error = function(...args) {
+            errors.push(args.join(' '));
+            document.getElementById('consoleErrors').textContent = errors.join('\n');
+            originalError.apply(console, args);
+        };
+
+        function checkSession() {
+            const resultEl = document.getElementById('sessionResult');
+            const session = localStorage.getItem('hr_session');
+            
+            if (!session) {
+                resultEl.className = 'error';
+                resultEl.textContent = '❌ NO SESSION FOUND!\n\nPlease login first at: login.html';
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(session);
+                resultEl.className = 'success';
+                resultEl.textContent = '✅ SESSION FOUND!\n\n' + JSON.stringify(data, null, 2);
+            } catch (e) {
+                resultEl.className = 'error';
+                resultEl.textContent = '❌ INVALID SESSION!\n\n' + e.message;
+            }
+        }
+
+        async function testEmployeesAPI() {
+            const resultEl = document.getElementById('employeesResult');
+            resultEl.className = 'info';
+            resultEl.textContent = '⏳ Testing...';
+            
+            try {
+                // Get session
+                const session = localStorage.getItem('hr_session');
+                if (!session) {
+                    throw new Error('Not logged in');
+                }
+                
+                const sessionData = JSON.parse(session);
+                const token = sessionData.access_token;
+                
+                if (!token) {
+                    throw new Error('No access token found');
+                }
+                
+                // Get API base URL
+                const path = window.location.pathname;
+                const directory = path.substring(0, path.lastIndexOf('/') + 1);
+                const API_BASE = window.location.protocol + '//' + window.location.host + directory;
+                
+                resultEl.textContent = `⏳ Testing...\n\nAPI URL: ${API_BASE}employees-api.php\nToken: ${token.substring(0, 20)}...`;
+                
+                // Make API call
+                const response = await fetch(API_BASE + 'employees-api.php', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                resultEl.textContent += `\n\nResponse Status: ${response.status} ${response.statusText}`;
+                
+                // Get content type
+                const contentType = response.headers.get('content-type');
+                resultEl.textContent += `\nContent-Type: ${contentType}`;
+                
+                // Get response text first
+                const text = await response.text();
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const data = JSON.parse(text);
+                    resultEl.className = 'success';
+                    resultEl.textContent += '\n\n✅ SUCCESS!\n\n' + JSON.stringify(data, null, 2);
+                } else {
+                    resultEl.className = 'error';
+                    resultEl.textContent += '\n\n❌ WRONG CONTENT TYPE!\n\nExpected: JSON\nGot: ' + contentType + '\n\nResponse:\n' + text.substring(0, 500);
+                }
+                
+            } catch (error) {
+                resultEl.className = 'error';
+                resultEl.textContent = '❌ ERROR!\n\n' + error.message + '\n\nStack:\n' + error.stack;
+            }
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            checkSession();
+        });
+    </script>
+</body>
+</html>
+

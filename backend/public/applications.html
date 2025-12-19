@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item active">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>📋 Applications</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Job Applications</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Add Application</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading applications...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Application</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Job Opening *</label>
+                        <select name="job_opening_id" id="jobSelect" class="form-control" required>
+                            <option value="">Select job...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Candidate *</label>
+                        <select name="candidate_id" id="candidateSelect" class="form-control" required>
+                            <option value="">Select candidate...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Application Stage *</label>
+                        <select name="stage" class="form-control" required>
+                            <option value="">Select stage</option>
+                            <option value="applied">Applied</option>
+                            <option value="screening">Screening</option>
+                            <option value="interview">Interview</option>
+                            <option value="offer">Offer</option>
+                            <option value="hired">Hired</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="active">Active</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="offer">Offer</option>
+                            <option value="placed">Placed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Cover Letter</label>
+                        <textarea name="cover_letter" class="form-control" rows="4" placeholder="Enter cover letter..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Internal notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addApplication()">Add Application</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadApplications();
+
+        async function loadApplications() {
+            try {
+                const response = await HR.apiCall('applications');
+                const applications = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (applications.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3 class="empty-state-title">No Applications Yet</h3>
+                        <p class="empty-state-text">Add your first application</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Add Application</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Candidate</th><th>Job</th><th>Stage</th><th>Status</th><th>Date</th>
+                </tr></thead><tbody>`;
+                
+                applications.forEach(app => {
+                    const stageClass = app.stage === 'hired' ? 'success' : 
+                                      app.stage === 'rejected' ? 'danger' : 'info';
+                    const statusClass = app.status === 'active' ? 'success' : 'secondary';
+                    html += `<tr>
+                        <td><strong>${app.candidate_name || 'Unknown'}</strong><br>
+                            <small style="color: var(--gray-600);">${app.candidate_email || ''}</small>
+                        </td>
+                        <td>${app.job_title || 'No Job'}</td>
+                        <td><span class="badge badge-${stageClass}">${app.stage || '-'}</span></td>
+                        <td><span class="badge badge-${statusClass}">${app.status || 'active'}</span></td>
+                        <td>${HR.formatDate(app.created_at)}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Applications</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        async function openAddModal() {
+            HR.resetForm('addForm');
+            
+            // Load jobs and candidates for dropdowns
+            try {
+                const [jobsRes, candidatesRes] = await Promise.all([
+                    HR.apiCall('jobs'),
+                    HR.apiCall('candidates')
+                ]);
+                
+                const jobs = jobsRes?.data || [];
+                const candidates = candidatesRes?.data || [];
+                
+                // Populate job dropdown
+                const jobSelect = document.getElementById('jobSelect');
+                jobSelect.innerHTML = '<option value="">Select job...</option>';
+                jobs.forEach(job => {
+                    const option = document.createElement('option');
+                    option.value = job.id;
+                    option.textContent = job.title || `Job #${job.id}`;
+                    jobSelect.appendChild(option);
+                });
+                
+                // Populate candidate dropdown
+                const candidateSelect = document.getElementById('candidateSelect');
+                candidateSelect.innerHTML = '<option value="">Select candidate...</option>';
+                candidates.forEach(candidate => {
+                    const option = document.createElement('option');
+                    option.value = candidate.id;
+                    option.textContent = candidate.name || candidate.email || `Candidate #${candidate.id}`;
+                    candidateSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading jobs/candidates:', error);
+            }
+            
+            HR.openModal('addModal');
+        }
+
+        async function addApplication() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.job_opening_id || !data.candidate_id || !data.stage) {
+                    HR.showToast('Please fill all required fields (Job, Candidate, Stage)', 'error');
+                    return;
+                }
+                await HR.apiCall('applications', { method: 'POST', body: data });
+                HR.showToast('Application added successfully!', 'success');
+                HR.closeModal('addModal');
+                loadApplications();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

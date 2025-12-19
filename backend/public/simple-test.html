@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple API Test</title>
+</head>
+<body>
+    <h1>Simple API Test</h1>
+    <button onclick="test()">Test Employees API</button>
+    <pre id="result"></pre>
+
+    <script>
+        async function test() {
+            const resultEl = document.getElementById('result');
+            resultEl.textContent = 'Testing...';
+            
+            try {
+                // Get session
+                const session = JSON.parse(localStorage.getItem('hr_session'));
+                const token = session.access_token;
+                
+                // Direct API call
+                const url = 'http://localhost/hr/backend/public/employees-api.php';
+                
+                resultEl.textContent = `Calling: ${url}\nToken: ${token.substring(0, 30)}...\n\n`;
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const text = await response.text();
+                
+                resultEl.textContent += `Status: ${response.status}\n`;
+                resultEl.textContent += `Content-Type: ${response.headers.get('content-type')}\n\n`;
+                resultEl.textContent += `Response:\n${text}`;
+                
+            } catch (error) {
+                resultEl.textContent = 'ERROR: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
+

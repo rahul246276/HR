@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item active">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>👥 Employees</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail">user@example.com</span>
+                    <div class="user-avatar" id="userAvatar">U</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">All Employees</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">
+                        ➕ Add Employee
+                    </button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading employees...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Employee Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add New Employee</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">First Name *</label>
+                        <input type="text" name="first_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name *</label>
+                        <input type="text" name="last_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email *</label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label>
+                        <input type="tel" name="phone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Job Title</label>
+                        <input type="text" name="job_title" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <input type="text" name="department" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Hire Date</label>
+                        <input type="date" name="hire_date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="active">Active</option>
+                            <option value="on_leave">On Leave</option>
+                            <option value="exited">Exited</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addEmployee()">Save Employee</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize
+        if (!HR.checkAuth()) {
+            window.location.href = 'login.html';
+        }
+        HR.initUserInfo();
+        loadEmployees();
+
+        // Load employees
+        async function loadEmployees() {
+            try {
+                const response = await HR.apiCall('employees');
+                console.log('Employees API Response:', response);
+                
+                const employees = response.data || response || [];
+                
+                const container = document.getElementById('tableContainer');
+                
+                if (!Array.isArray(employees) || employees.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">👥</div>
+                            <h3 class="empty-state-title">No Employees Yet</h3>
+                            <p class="empty-state-text">Start by adding your first employee</p>
+                            <button class="btn btn-primary" onclick="openAddModal()">➕ Add Employee</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Job Title</th>
+                                <th>Department</th>
+                                <th>Hire Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                employees.forEach(emp => {
+                    const statusClass = emp.status === 'active' ? 'success' : 'warning';
+                    html += `
+                        <tr>
+                            <td>${emp.first_name || ''} ${emp.last_name || ''}</td>
+                            <td>${emp.email || '-'}</td>
+                            <td>${emp.job_title || '-'}</td>
+                            <td>${emp.department || '-'}</td>
+                            <td>${HR.formatDate(emp.hire_date)}</td>
+                            <td><span class="badge badge-${statusClass}">${emp.status || 'active'}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+                
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <h3 class="empty-state-title">Error Loading Employees</h3>
+                        <p class="empty-state-text">${error.message}</p>
+                        <button class="btn btn-primary" onclick="loadEmployees()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Open add modal
+        function openAddModal() {
+            HR.resetForm('addForm');
+            HR.openModal('addModal');
+        }
+
+        // Add employee
+        async function addEmployee() {
+            try {
+                const data = HR.getFormData('addForm');
+                
+                if (!data.first_name || !data.last_name || !data.email) {
+                    HR.showToast('Please fill required fields', 'error');
+                    return;
+                }
+                
+                await HR.apiCall('employees', {
+                    method: 'POST',
+                    body: data
+                });
+                
+                HR.showToast('Employee added successfully!', 'success');
+                HR.closeModal('addModal');
+                loadEmployees();
+                
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviews - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item active">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>🎤 Interviews</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Scheduled Interviews</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Schedule Interview</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading interviews...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Schedule Interview</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Application *</label>
+                        <select name="application_id" id="applicationSelect" class="form-control" required>
+                            <option value="">Select application...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Interview Date & Time *</label>
+                        <input type="datetime-local" name="scheduled_at" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Interview Mode *</label>
+                        <select name="mode" class="form-control" required>
+                            <option value="">Select mode</option>
+                            <option value="phone">Phone</option>
+                            <option value="video">Video Call</option>
+                            <option value="in-person">In-Person</option>
+                            <option value="online">Online Test</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Outcome</label>
+                        <select name="outcome" class="form-control">
+                            <option value="">Pending</option>
+                            <option value="selected">Selected</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="on-hold">On Hold</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addInterview()">Schedule Interview</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadInterviews();
+
+        async function loadInterviews() {
+            try {
+                const response = await HR.apiCall('interviews');
+                const interviews = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (interviews.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">🎤</div>
+                        <h3 class="empty-state-title">No Interviews Scheduled</h3>
+                        <p class="empty-state-text">Schedule your first interview</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Schedule Interview</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Candidate</th><th>Job</th><th>Date & Time</th><th>Mode</th><th>Outcome</th>
+                </tr></thead><tbody>`;
+                
+                interviews.forEach(interview => {
+                    const outcomeClass = interview.outcome === 'selected' ? 'success' : 
+                                        interview.outcome === 'rejected' ? 'danger' : 'warning';
+                    html += `<tr>
+                        <td><strong>${interview.candidate_name || 'Unknown'}</strong><br>
+                            <small style="color: var(--gray-600);">${interview.candidate_email || ''}</small>
+                        </td>
+                        <td>${interview.job_title || 'No Job'}</td>
+                        <td>${HR.formatDate(interview.scheduled_at)}</td>
+                        <td><span class="badge badge-info">${interview.mode || 'phone'}</span></td>
+                        <td><span class="badge badge-${outcomeClass}">${interview.outcome || 'pending'}</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Interviews</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        async function openAddModal() {
+            HR.resetForm('addForm');
+            
+            // Load applications for dropdown
+            try {
+                const response = await HR.apiCall('applications');
+                const applications = response?.data || [];
+                
+                const appSelect = document.getElementById('applicationSelect');
+                appSelect.innerHTML = '<option value="">Select application...</option>';
+                applications.forEach(app => {
+                    const option = document.createElement('option');
+                    option.value = app.id;
+                    option.textContent = `${app.candidate_name || 'Candidate'} - ${app.job_title || 'Job'}`;
+                    appSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading applications:', error);
+            }
+            
+            HR.openModal('addModal');
+        }
+
+        async function addInterview() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.application_id || !data.scheduled_at || !data.mode) {
+                    HR.showToast('Please fill all required fields (Application, Date, Mode)', 'error');
+                    return;
+                }
+                await HR.apiCall('interviews', { method: 'POST', body: data });
+                HR.showToast('Interview scheduled successfully!', 'success');
+                HR.closeModal('addModal');
+                loadInterviews();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

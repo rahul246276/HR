@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timesheets - Consultancy CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 Enterprise CRM</h1>
+                <small style="color: var(--gray-500); display: block; margin-top: 4px;">Multi-Tenant System</small>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS Module</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment Module</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Consultancy Module</div>
+                    <a href="projects.html" class="nav-item">🎯 Projects</a>
+                    <a href="timesheets.html" class="nav-item active">⏱️ Timesheets</a>
+                    <a href="invoices.html" class="nav-item">📄 Invoices</a>
+                    <a href="payments.html" class="nav-item">💳 Payments</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="modules.html" class="nav-item">⚙️ Module Settings</a>
+                    <a href="users.html" class="nav-item">👤 Users</a>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>⏱️ Time Tracking</h2>
+                    <p style="color: var(--gray-600); margin-top: 4px;">Track consultant hours on projects</p>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Timesheets</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Log Time</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading timesheets...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Log Time</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Select Project *</label>
+                        <select name="project_id" id="projectSelect" class="form-control" required>
+                            <option value="">Loading projects...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Date *</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Hours Worked *</label>
+                        <input type="number" name="hours" class="form-control" step="0.5" min="0" max="24" required placeholder="8.0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="submitted">Submitted</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="What did you work on?"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addTimesheet()">Log Time</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadTimesheets();
+        loadProjects();
+
+        async function loadProjects() {
+            try {
+                const response = await HR.apiCall('projects');
+                const projects = response.data || [];
+                const select = document.getElementById('projectSelect');
+                
+                if (projects.length === 0) {
+                    select.innerHTML = '<option value="">No projects available</option>';
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">Select a project</option>' +
+                    projects.map(proj => 
+                        `<option value="${proj.id}">${proj.project_name} (${proj.client_name})</option>`
+                    ).join('');
+            } catch (error) {
+                document.getElementById('projectSelect').innerHTML = '<option value="">Error loading projects</option>';
+            }
+        }
+
+        async function loadTimesheets() {
+            try {
+                const response = await HR.apiCall('timesheets');
+                const timesheets = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (timesheets.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">⏱️</div>
+                        <h3 class="empty-state-title">No Time Logged Yet</h3>
+                        <p class="empty-state-text">Start tracking your consultant hours</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Log Time</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Date</th><th>Project</th><th>Hours</th><th>Status</th><th>Notes</th>
+                </tr></thead><tbody>`;
+                
+                timesheets.forEach(ts => {
+                    const statusClass = ts.status === 'approved' ? 'success' : 
+                                      ts.status === 'rejected' ? 'danger' : 'warning';
+                    html += `<tr>
+                        <td>${HR.formatDate(ts.date)}</td>
+                        <td>Project #${ts.project_id}</td>
+                        <td><strong>${ts.hours || 0}h</strong></td>
+                        <td><span class="badge badge-${statusClass}">${ts.status || 'submitted'}</span></td>
+                        <td>${ts.notes || '-'}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Timesheets</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('input[name="date"]').value = today;
+            loadProjects();
+            HR.openModal('addModal');
+        }
+
+        async function addTimesheet() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.project_id || !data.date || !data.hours) {
+                    HR.showToast('Please fill all required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('timesheets', { method: 'POST', body: data });
+                HR.showToast('Time logged successfully!', 'success');
+                HR.closeModal('addModal');
+                loadTimesheets();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

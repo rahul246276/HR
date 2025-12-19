@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module Settings - Multi-Tenant CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 Enterprise CRM</h1>
+                <small style="color: var(--gray-500); display: block; margin-top: 4px;">Multi-Tenant System</small>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="modules.html" class="nav-item active">⚙️ Module Settings</a>
+                    <a href="users.html" class="nav-item">👤 Users</a>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>⚙️ Module Configuration</h2>
+                    <p style="color: var(--gray-600); margin-top: 4px;">Enable/Disable modules for your company - Multi-Tenant System</p>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Available Modules</h3>
+                    <span style="color: var(--gray-600); font-size: 14px;">Select which modules your company needs</span>
+                </div>
+                <div style="padding: 24px;">
+                    <div id="modulesContainer">
+                        <div class="loading">Loading modules...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Business Type Configuration</h3>
+                </div>
+                <div style="padding: 24px;">
+                    <div class="info-box" style="background: var(--gray-50); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary);">
+                        <h4 style="margin: 0 0 8px 0; color: var(--gray-900);">🏢 Multi-Tenant Architecture</h4>
+                        <p style="margin: 0; color: var(--gray-600); line-height: 1.6;">
+                            This is a Multi-Module Enterprise CRM. Each company can enable only the modules they need:
+                        </p>
+                        <ul style="margin: 12px 0 0 20px; color: var(--gray-700);">
+                            <li><strong>HRMS:</strong> For companies managing employees, payroll, attendance</li>
+                            <li><strong>Recruitment:</strong> For recruitment agencies managing candidates and placements</li>
+                            <li><strong>Consultancy:</strong> For consultancy firms managing projects and billing</li>
+                        </ul>
+                        <p style="margin: 12px 0 0 0; color: var(--gray-600);">
+                            <strong>Data Isolation:</strong> All data is isolated by <code style="background: white; padding: 2px 6px; border-radius: 3px;">company_id</code> - your data is completely separate from other companies.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Module Features</h3>
+                </div>
+                <div style="padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                    
+                    <div style="border: 1px solid var(--gray-200); border-radius: 8px; padding: 16px;">
+                        <h4 style="margin: 0 0 8px 0; color: var(--primary);">👥 HRMS Module</h4>
+                        <ul style="margin: 0; padding-left: 20px; color: var(--gray-700); font-size: 14px; line-height: 1.8;">
+                            <li>Employee Management</li>
+                            <li>Attendance Tracking</li>
+                            <li>Leave Management</li>
+                            <li>Payroll Processing</li>
+                            <li>Performance Reviews</li>
+                        </ul>
+                    </div>
+
+                    <div style="border: 1px solid var(--gray-200); border-radius: 8px; padding: 16px;">
+                        <h4 style="margin: 0 0 8px 0; color: var(--success);">💼 Recruitment Module</h4>
+                        <ul style="margin: 0; padding-left: 20px; color: var(--gray-700); font-size: 14px; line-height: 1.8;">
+                            <li>Client Management</li>
+                            <li>Job Openings</li>
+                            <li>Candidate Database</li>
+                            <li>Interview Scheduling</li>
+                            <li>Offer Management</li>
+                            <li>Placement Tracking</li>
+                        </ul>
+                    </div>
+
+                    <div style="border: 1px solid var(--gray-200); border-radius: 8px; padding: 16px;">
+                        <h4 style="margin: 0 0 8px 0; color: var(--warning);">🎯 Consultancy Module</h4>
+                        <ul style="margin: 0; padding-left: 20px; color: var(--gray-700); font-size: 14px; line-height: 1.8;">
+                            <li>Project Management</li>
+                            <li>Time Tracking</li>
+                            <li>Invoice Generation</li>
+                            <li>Payment Tracking</li>
+                            <li>Client Billing</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadModules();
+
+        async function loadModules() {
+            const container = document.getElementById('modulesContainer');
+            
+            const modules = [
+                {
+                    id: 'hrms',
+                    name: 'HRMS Module',
+                    icon: '👥',
+                    description: 'Employee management, attendance, payroll, leaves',
+                    features: ['Employees', 'Attendance', 'Leaves', 'Payroll']
+                },
+                {
+                    id: 'recruitment',
+                    name: 'Recruitment Module',
+                    icon: '💼',
+                    description: 'Jobs, candidates, applications, interviews, offers',
+                    features: ['Jobs', 'Candidates', 'Applications', 'Interviews', 'Offers']
+                },
+                {
+                    id: 'consultancy',
+                    name: 'Consultancy Module',
+                    icon: '🎯',
+                    description: 'Projects, timesheets, invoicing, payments',
+                    features: ['Projects', 'Timesheets', 'Invoices', 'Payments']
+                }
+            ];
+
+            let html = '<div style="display: grid; gap: 20px;">';
+            
+            modules.forEach(module => {
+                html += `
+                    <div style="border: 2px solid var(--gray-200); border-radius: 12px; padding: 20px; transition: all 0.2s;" 
+                         onmouseover="this.style.borderColor='var(--primary)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" 
+                         onmouseout="this.style.borderColor='var(--gray-200)'; this.style.boxShadow='none'">
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <span style="font-size: 32px;">${module.icon}</span>
+                                <div>
+                                    <h4 style="margin: 0; color: var(--gray-900);">${module.name}</h4>
+                                    <p style="margin: 4px 0 0 0; color: var(--gray-600); font-size: 14px;">${module.description}</p>
+                                </div>
+                            </div>
+                            <label class="switch" style="position: relative; display: inline-block; width: 60px; height: 34px;">
+                                <input type="checkbox" id="module_${module.id}" checked 
+                                       onchange="toggleModule('${module.id}', this.checked)"
+                                       style="opacity: 0; width: 0; height: 0;">
+                                <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--success); transition: .4s; border-radius: 34px;">
+                                    <span style="position: absolute; content: ''; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%;"></span>
+                                </span>
+                            </label>
+                        </div>
+                        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+                            ${module.features.map(f => `<span style="background: var(--gray-100); padding: 4px 12px; border-radius: 12px; font-size: 12px; color: var(--gray-700);">${f}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function toggleModule(moduleId, enabled) {
+            const status = enabled ? 'enabled' : 'disabled';
+            HR.showToast(`${moduleId.toUpperCase()} module ${status}!`, enabled ? 'success' : 'info');
+            
+            // Note: This would need backend implementation to actually enable/disable modules
+            // For now, it just shows a notification
+            console.log(`Module ${moduleId} set to:`, enabled);
+        }
+    </script>
+
+    <style>
+        .switch input:checked + span {
+            background-color: var(--success);
+        }
+        .switch input:checked + span span {
+            transform: translateX(26px);
+        }
+        .switch input:not(:checked) + span {
+            background-color: var(--gray-400);
+        }
+    </style>
+</body>
+</html>
+

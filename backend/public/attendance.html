@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item active">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>📅 Attendance Tracking</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Attendance Records</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Mark Attendance</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading attendance...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Mark Attendance</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Select Employee *</label>
+                        <select name="employee_id" id="employeeSelect" class="form-control" required>
+                            <option value="">Loading employees...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Date *</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Check In *</label>
+                            <input type="time" name="check_in_at" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Check Out</label>
+                            <input type="time" name="check_out_at" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Method</label>
+                        <select name="method" class="form-control">
+                            <option value="web">Web</option>
+                            <option value="mobile">Mobile</option>
+                            <option value="biometric">Biometric</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addAttendance()">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadAttendance();
+        loadEmployees();
+
+        // Set today's date as default
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('input[name="attendance_date"]').value = today;
+        });
+
+        async function loadEmployees() {
+            try {
+                const response = await HR.apiCall('employees');
+                const employees = response.data || [];
+                const select = document.getElementById('employeeSelect');
+                
+                if (employees.length === 0) {
+                    select.innerHTML = '<option value="">No employees found</option>';
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">Select an employee</option>' +
+                    employees.map(emp => 
+                        `<option value="${emp.id}">${emp.first_name} ${emp.last_name} - ${emp.email}</option>`
+                    ).join('');
+            } catch (error) {
+                document.getElementById('employeeSelect').innerHTML = '<option value="">Error loading employees</option>';
+            }
+        }
+
+        async function loadAttendance() {
+            try {
+                const response = await HR.apiCall('attendance');
+                const records = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (records.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <h3 class="empty-state-title">No Attendance Records</h3>
+                        <p class="empty-state-text">Mark your first attendance</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Mark Attendance</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Employee</th><th>Date</th><th>Check In</th><th>Check Out</th><th>Method</th><th>Hours</th>
+                </tr></thead><tbody>`;
+                
+                records.forEach(record => {
+                    const hours = calculateHours(record.check_in_at, record.check_out_at);
+                    const empName = record.employee_name || 'Unknown';
+                    const checkIn = record.check_in_at ? record.check_in_at.substring(11, 16) : '-';
+                    const checkOut = record.check_out_at ? record.check_out_at.substring(11, 16) : '-';
+                    html += `<tr>
+                        <td><strong>${empName}</strong></td>
+                        <td>${HR.formatDate(record.date)}</td>
+                        <td>${checkIn}</td>
+                        <td>${checkOut}</td>
+                        <td><span class="badge badge-info">${record.method || 'web'}</span></td>
+                        <td>${hours}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Attendance</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        function calculateHours(checkIn, checkOut) {
+            if (!checkIn || !checkOut) return '-';
+            const [h1, m1] = checkIn.split(':').map(Number);
+            const [h2, m2] = checkOut.split(':').map(Number);
+            const hours = (h2 * 60 + m2 - h1 * 60 - m1) / 60;
+            return hours.toFixed(1) + 'h';
+        }
+
+        function openAddModal() {
+            HR.resetForm('addForm');
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('input[name="date"]').value = today;
+            loadEmployees();
+            HR.openModal('addModal');
+        }
+
+        async function addAttendance() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.employee_id || !data.date || !data.check_in_at) {
+                    HR.showToast('Please select employee and fill required fields', 'error');
+                    return;
+                }
+                await HR.apiCall('attendance', { method: 'POST', body: data });
+                HR.showToast('Attendance marked successfully!', 'success');
+                HR.closeModal('addModal');
+                loadAttendance();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+

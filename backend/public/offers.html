@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offers - HR CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🚀 HR CRM</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">HRMS</div>
+                    <a href="employees.html" class="nav-item">👥 Employees</a>
+                    <a href="attendance.html" class="nav-item">📅 Attendance</a>
+                    <a href="leaves.html" class="nav-item">🏖️ Leaves</a>
+                    <a href="payroll.html" class="nav-item">💰 Payroll</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Recruitment</div>
+                    <a href="jobs.html" class="nav-item">💼 Jobs</a>
+                    <a href="candidates.html" class="nav-item">📝 Candidates</a>
+                    <a href="applications.html" class="nav-item">📋 Applications</a>
+                    <a href="interviews.html" class="nav-item">🎤 Interviews</a>
+                    <a href="offers.html" class="nav-item active">💌 Offers</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <a href="#" class="nav-item" onclick="HR.logout()">🚪 Logout</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h2>💌 Job Offers</h2>
+                </div>
+                <div class="user-menu">
+                    <span id="userEmail"></span>
+                    <div class="user-avatar" id="userAvatar"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Job Offers</h3>
+                    <button class="btn btn-primary" onclick="openAddModal()">➕ Create Offer</button>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <div class="loading"><div class="spinner"></div><p>Loading offers...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Job Offer</h3>
+                <button class="modal-close" onclick="HR.closeModal('addModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="form-group">
+                        <label class="form-label">Application *</label>
+                        <select name="application_id" id="applicationSelect" class="form-control" required>
+                            <option value="">Select application...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount (Salary) *</label>
+                        <input type="number" name="amount" class="form-control" required placeholder="e.g., 75000" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Currency</label>
+                        <select name="currency" class="form-control">
+                            <option value="USD">USD</option>
+                            <option value="INR">INR</option>
+                            <option value="EUR">EUR</option>
+                            <option value="GBP">GBP</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Start Date *</label>
+                        <input type="date" name="start_date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="draft">Draft</option>
+                            <option value="shared">Shared</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="withdrawn">Withdrawn</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="HR.closeModal('addModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="addOffer()">Create Offer</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!HR.checkAuth()) window.location.href = 'login.html';
+        HR.initUserInfo();
+        loadOffers();
+
+        async function loadOffers() {
+            try {
+                const response = await HR.apiCall('offers');
+                const offers = response.data || [];
+                const container = document.getElementById('tableContainer');
+                
+                if (offers.length === 0) {
+                    container.innerHTML = `<div class="empty-state">
+                        <div class="empty-state-icon">💌</div>
+                        <h3 class="empty-state-title">No Job Offers Yet</h3>
+                        <p class="empty-state-text">Create your first job offer</p>
+                        <button class="btn btn-primary" onclick="openAddModal()">➕ Create Offer</button>
+                    </div>`;
+                    return;
+                }
+                
+                let html = `<table><thead><tr>
+                    <th>Offer Details</th><th>Start Date</th><th>Candidate</th><th>Status</th>
+                </tr></thead><tbody>`;
+                
+                offers.forEach(offer => {
+                    const statusClass = offer.status === 'accepted' ? 'success' : 
+                                      offer.status === 'rejected' || offer.status === 'withdrawn' ? 'danger' : 'warning';
+                    const amount = Number(offer.amount || 0);
+                    const currency = offer.currency || 'USD';
+                    html += `<tr>
+                        <td><strong>${currency} ${amount.toLocaleString()}</strong><br>
+                            <small style="color: var(--gray-600);">${offer.candidate_name || ''} - ${offer.job_title || ''}</small>
+                        </td>
+                        <td>${HR.formatDate(offer.start_date)}</td>
+                        <td>${offer.candidate_name || 'N/A'}</td>
+                        <td><span class="badge badge-${statusClass}">${offer.status || 'draft'}</span></td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                document.getElementById('tableContainer').innerHTML = `<div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h3 class="empty-state-title">Error Loading Offers</h3>
+                    <p class="empty-state-text">${error.message}</p>
+                </div>`;
+            }
+        }
+
+        async function openAddModal() {
+            HR.resetForm('addForm');
+            
+            // Load applications for dropdown
+            try {
+                const response = await HR.apiCall('applications');
+                const applications = response?.data || [];
+                
+                const appSelect = document.getElementById('applicationSelect');
+                appSelect.innerHTML = '<option value="">Select application...</option>';
+                applications.forEach(app => {
+                    const option = document.createElement('option');
+                    option.value = app.id;
+                    option.textContent = `${app.candidate_name || 'Candidate'} - ${app.job_title || 'Job'}`;
+                    appSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading applications:', error);
+            }
+            
+            HR.openModal('addModal');
+        }
+
+        async function addOffer() {
+            try {
+                const data = HR.getFormData('addForm');
+                if (!data.application_id || !data.amount || !data.start_date) {
+                    HR.showToast('Please fill all required fields (Application, Amount, Start Date)', 'error');
+                    return;
+                }
+                await HR.apiCall('offers', { method: 'POST', body: data });
+                HR.showToast('Job offer created successfully!', 'success');
+                HR.closeModal('addModal');
+                loadOffers();
+            } catch (error) {
+                HR.showToast(error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+
